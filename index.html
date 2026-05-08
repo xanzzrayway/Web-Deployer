@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Modern Hyper-Deployer V6</title>
+    <style>
+        :root {
+            --neon-green: #00ff88;
+            --pure-white: #ffffff;
+            --bg-glass: rgba(15, 15, 15, 0.95);
+        }
+
+        * { 
+            box-sizing: border-box; 
+            margin: 0;
+            padding: 0;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background-color: #000;
+            background-image: 
+                radial-gradient(circle at 50% 50%, #002211 0%, #000 100%);
+            font-family: 'Inter', -apple-system, sans-serif;
+            overflow: hidden;
+        }
+
+        /* --- OPTIMIZED BACKGROUND --- */
+        .stars {
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        .star {
+            position: absolute;
+            background: white;
+            border-radius: 50%;
+            opacity: 0.3;
+            animation: twinkle 5s infinite ease-in-out;
+        }
+
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.1; }
+            50% { opacity: 0.5; }
+        }
+
+        /* --- MAIN BOX (No Glow, Bold Border) --- */
+        .glass-box {
+            position: relative;
+            width: 90%;
+            max-width: 460px;
+            aspect-ratio: 1 / 1;
+            background: var(--bg-glass);
+            backdrop-filter: blur(30px);
+            -webkit-backdrop-filter: blur(30px);
+            /* Garis tebal dan putih solid untuk kesan modern */
+            border: 4px solid var(--pure-white);
+            border-radius: 60px;
+            padding: 50px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            box-shadow: 0 50px 100px rgba(0,0,0,0.9);
+        }
+
+        /* --- TYPOGRAPHY --- */
+        h1 {
+            color: white;
+            font-weight: 900;
+            font-size: 2.8rem;
+            letter-spacing: -2px;
+            line-height: 1;
+        }
+
+        .status-tag {
+            color: #666;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 5px;
+            text-transform: uppercase;
+            margin-top: 10px;
+            margin-bottom: 40px;
+        }
+
+        /* --- VIEW CONTROLLER --- */
+        .view {
+            width: 100%;
+            display: none;
+            flex-direction: column;
+            will-change: opacity, transform;
+        }
+
+        .view.active {
+            display: flex;
+            animation: slideUp 0.5s ease-out forwards;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* --- UI ELEMENTS --- */
+        textarea {
+            width: 100%;
+            height: 160px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 30px;
+            color: var(--neon-green);
+            padding: 20px;
+            font-family: 'SF Mono', monospace;
+            font-size: 13px;
+            resize: none;
+            outline: none;
+            margin-bottom: 20px;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 20px;
+            border-radius: 25px;
+            font-weight: 900;
+            cursor: pointer;
+            border: none;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-size: 14px;
+        }
+
+        .btn-main {
+            background: var(--neon-green);
+            color: black;
+        }
+
+        .btn-main:hover {
+            background: white;
+        }
+
+        .btn:active {
+            transform: scale(0.94); /* Efek mengecil saat dipencet */
+        }
+
+        /* --- LOADING BAR (KOTAK TERISI) --- */
+        .loading-wrap {
+            display: none;
+            width: 100%;
+        }
+
+        .progress-outline {
+            width: 100%;
+            height: 45px;
+            border: 2px solid var(--neon-green);
+            border-radius: 15px;
+            overflow: hidden;
+            background: rgba(0,0,0,0.4);
+            margin-top: 10px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: var(--neon-green);
+            box-shadow: 0 0 20px var(--neon-green);
+        }
+
+        /* --- RESULT AREA --- */
+        .result-box {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 20px;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            width: 100%;
+            border: 1px dashed var(--neon-green);
+            margin-bottom: 20px;
+        }
+
+        .copy-trigger {
+            background: none;
+            border: none;
+            margin-left: auto;
+            cursor: pointer;
+        }
+
+        .copy-trigger svg { fill: var(--neon-green); width: 22px; }
+
+        /* Modern Back Button (Replacing X) */
+        .btn-secondary {
+            background: transparent;
+            color: #555;
+            font-size: 11px;
+            margin-top: 15px;
+            text-decoration: underline;
+        }
+        .btn-secondary:hover { color: white; }
+
+    </style>
+</head>
+<body>
+
+    <div class="stars" id="starField"></div>
+
+    <div class="glass-box">
+        <h1>DEPLOY</h1>
+        <div class="status-tag">Hyper-Cloud v6</div>
+
+        <div id="view-home" class="view active">
+            <button class="btn btn-main" onclick="navTo('editor')">Upload Script</button>
+        </div>
+
+        <div id="view-editor" class="view">
+            <textarea id="code-input" placeholder="// Paste source code here..."></textarea>
+            
+            <button class="btn btn-main" id="btn-deploy" onclick="triggerDeploy()">Launch Site</button>
+
+            <div class="loading-wrap" id="loading-wrap">
+                <div class="progress-outline">
+                    <div class="progress-fill" id="fill-bar"></div>
+                </div>
+                <p id="load-info" style="color:white; font-size:10px; margin-top:15px; letter-spacing:2px;">COMPILING...</p>
+            </div>
+
+            <button class="btn btn-secondary" onclick="navTo('home')">BACK TO HOME</button>
+        </div>
+
+        <div id="view-result" class="view">
+            <div class="result-box">
+                <span id="output-link" style="color: white; font-size: 13px; font-weight: 500;"></span>
+                <button class="copy-trigger" onclick="copyToClipboard()">
+                    <svg viewBox="0 0 24 24"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
+                </button>
+            </div>
+            <button class="btn btn-main" style="background: white; color: black;" onclick="navTo('home')">Finish Process</button>
+        </div>
+    </div>
+
+    <script>
+        // Star Animation (Fixed Lag)
+        const starField = document.getElementById('starField');
+        for (let i = 0; i < 100; i++) {
+            const s = document.createElement('div');
+            s.className = 'star';
+            const size = Math.random() * 2 + 'px';
+            s.style.width = size; s.style.height = size;
+            s.style.top = Math.random() * 100 + '%';
+            s.style.left = Math.random() * 100 + '%';
+            s.style.animationDelay = Math.random() * 5 + 's';
+            starField.appendChild(s);
+        }
+
+        // Navigation Engine
+        function navTo(screen) {
+            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+            document.getElementById('view-' + screen).classList.add('active');
+
+            if(screen === 'home') {
+                document.getElementById('loading-wrap').style.display = 'none';
+                document.getElementById('btn-deploy').style.display = 'block';
+                document.getElementById('code-input').value = '';
+                document.getElementById('fill-bar').style.width = '0%';
+            }
+        }
+
+        // Deployment Logic
+        function triggerDeploy() {
+            const input = document.getElementById('code-input').value;
+            if(!input.trim()) return alert("Isi kode script Anda.");
+
+            document.getElementById('btn-deploy').style.display = 'none';
+            document.getElementById('loading-wrap').style.display = 'block';
+            
+            const bar = document.getElementById('fill-bar');
+            const info = document.getElementById('load-info');
+            const steps = ["UPLOADING...", "OPTIMIZING...", "LIVE!"];
+            
+            let prog = 0;
+            let stepIdx = 0;
+
+            const timer = setInterval(() => {
+                prog += Math.random() * 25;
+                if(prog >= 100) {
+                    prog = 100;
+                    clearInterval(timer);
+                    setTimeout(() => {
+                        const id = Math.floor(Math.random() * 9999);
+                        document.getElementById('output-link').innerText = `https://live-app-${id}.cloud`;
+                        navTo('result');
+                    }, 500);
+                }
+                bar.style.width = prog + "%";
+                if(prog > (stepIdx + 1) * 33) {
+                    stepIdx++;
+                    info.innerText = steps[stepIdx] || "SUCCESS!";
+                }
+            }, 400);
+        }
+
+        function copyToClipboard() {
+            const link = document.getElementById('output-link').innerText;
+            navigator.clipboard.writeText(link);
+            alert("Copied to clipboard!");
+        }
+    </script>
+</body>
+</html>
+
